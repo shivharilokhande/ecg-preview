@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 01 · Meet Your Heart</title>
+<link rel="stylesheet" href="../lib/engine.css">
+<style>body,#stage{background:#07101c!important}
+/* quiz over dark lesson images: a dimmed glass screen with light text */
+.card.screen{background:rgba(5,12,22,.86)!important;backdrop-filter:blur(6px);color:#eef3f8}
+.screen .prompt,.screen .fb,.card.screen .opt{color:#eef3f8}
+.card.screen .opt{border-color:rgba(255,255,255,.32);background:rgba(255,255,255,.04)}
+.card.screen .opt:hover:not(:disabled){border-color:#ffffff}
+.card.screen .opt.bad{color:#ff8a80;border-color:#ff8a80}
+.card.screen .opt.good{border-color:#5fe0a0;box-shadow:0 0 0 3px rgba(95,224,160,.3)}
+.screen .kicker{color:#ffc24b}
+.finwrap .mascot{display:none}
+.card.screen .btn.quiet{background:transparent;color:#eef3f8;border-color:rgba(255,255,255,.4)}
+</style>
+</head>
+<body>
+<script src="../lib/engine.js"></script>
+<script src="audio/en/timings.js"></script>
+<script>for (const k of ['q1', 'q2', 'practice', 'end']) TIMINGS[k] = { dur: .4, marks: {}, cues: [] };</script>
+<script>
+'use strict';
+// ECG pilot V4 (separate from Navayan): Papermorph engine, Gemini images full-bleed, illustrations drawn on the images, motion graphics.
+const CHAPTER = { number: 1, title: 'Meet Your Heart', minutes: 2, language: 'en' };
+const W = '#f1f6fb', SOFT = '#a9bdd1', RED = '#ff5a52', GOLD = '#ffc24b', CYAN = '#7fd4ff', GREEN = '#5fe0a0', PURP = '#c9a2ff';
+const K = 1600 / 1344;
+let SEED = 1; const rnd = () => (SEED = (SEED * 16807) % 2147483647) / 2147483647;
+
+function defsFor(p) {
+  const d = mk('defs', {}, p);
+  const f = mk('filter', { id: 'glow' + p._id, x: '-50%', y: '-50%', width: '200%', height: '200%' }, d);
+  mk('feGaussianBlur', { stdDeviation: 6, result: 'b' }, f);
+  const mg = mk('feMerge', {}, f); mk('feMergeNode', { in: 'b' }, mg); mk('feMergeNode', { in: 'SourceGraphic' }, mg);
+  const rg = mk('radialGradient', { id: 'rg' + p._id }, d);
+  mk('stop', { offset: '0%', 'stop-color': '#ff6a5c', 'stop-opacity': .75 }, rg); mk('stop', { offset: '100%', 'stop-color': '#ff6a5c', 'stop-opacity': 0 }, rg);
+  const lg = mk('linearGradient', { id: 'shade' + p._id, x1: 0, x2: 1, y1: 0, y2: 0 }, d);
+  [[0, .88], [.3, .6], [.46, .08], [1, 0]].forEach(([o, a]) => mk('stop', { offset: o, 'stop-color': '#050c16', 'stop-opacity': a }, lg));
+}
+let PID = 0;
+function bgScene(src, dur, { ox = 0, oy = -7, z0 = 1.02, z1 = 1.1, fx = 800, fy = 450, dx = 0, shade = true } = {}) {
+  const p = panel(0); p._id = PID++; SEED = 7 + p._id * 31; defsFor(p);
+  const g = G(p, { o: 0 });
+  mk('rect', { x: -400, y: -300, width: 2400, height: 1500, fill: '#060d18' }, g);
+  mk('image', { href: src, x: ox, y: oy, width: 1344 * K, height: 768 * K, preserveAspectRatio: 'xMidYMid slice' }, g);
+  put(g, { s: z0, x: fx * (1 - z0), y: fy * (1 - z0) });
+  tw(g, { o: 1 }, 0, .6);
+  tw(g, { s: z1, x: fx * (1 - z1) + dx, y: fy * (1 - z1) }, 0, dur + .6, lin);
+  g._at = (px, py) => [ox + px * K, oy + py * K];
+  if (shade) mk('rect', { x: 0, y: 0, width: 1600, height: 900, fill: `url(#shade${p._id})` }, p);
+  p._img = g; p._top = G(p);
+  dust(p, 26, dur);
+  return p;
+}
+function dust(p, n, dur) {
+  const g = G(p);
+  for (let i = 0; i < n; i++) {
+    const c = mk('circle', { cx: rnd() * 1600, cy: rnd() * 900, r: 1.2 + rnd() * 2.6, fill: rnd() > .5 ? CYAN : '#ffb4a8' }, g);
+    put(c, { o: 0 }); const a = .15 + rnd() * .45, d0 = rnd() * 1.5;
+    tw(c, { o: a }, d0, 1); tw(c, { y: -(40 + rnd() * 120), x: (rnd() - .5) * 60 }, 0, dur + 1, lin);
+  }
+}
+function txt(p, str, x, y, t0, { size = 34, fill = W, weight = 600, font = UI, anchor = 'start', slide = 24 } = {}) {
+  const e = T(p, str, { x, y, size, fill, weight, font, anchor, o: 0 }); const x1 = st(e).x; put(e, { x: x1 - slide }); tw(e, { o: 1, x: x1 }, t0, .55, out); return e;
+}
+function glass(p, x, y, w, h, t0) {
+  const g = G(p, { o: 0 }); put(g, { x: -30 });
+  mk('rect', { x, y, width: w, height: h, rx: 22, fill: '#081628', opacity: .58 }, g);
+  mk('rect', { x, y, width: w, height: h, rx: 22, fill: 'none', stroke: '#ffffff', 'stroke-opacity': .18, 'stroke-width': 2 }, g);
+  mk('rect', { x, y: y + 24, width: 6, height: h - 48, rx: 3, fill: RED }, g);
+  tw(g, { o: 1, x: 0 }, t0, .6, out); return g;
+}
+function dotb(p, str, x, y, t0, color = RED, size = 32) {
+  const g = G(p, { o: 0 }); put(g, { x: -20 });
+  mk('circle', { cx: x, cy: y - size * .32, r: 8, fill: color }, g);
+  T(g, str, { x: x + 24, y, size, fill: W, weight: 600 });
+  tw(g, { o: 1, x: 0 }, t0, .5, out); return g;
+}
+function pill(p, str, x, y, t0, color) {
+  const w = textW(str, 26) + 34, g = G(p, { x, y, o: 0, s: .6 });
+  mk('rect', { x: -w / 2, y: -24, width: w, height: 48, rx: 24, fill: color, opacity: .95 }, g);
+  T(g, str, { y: 9, size: 26, fill: '#06121f', weight: 800, anchor: 'middle' }); pop(g, t0); return g;
+}
+// illustration ON the image: pulsing dot at an image point + leader + pill; lives inside the zooming image group
+function tag(p, [px, py], [qx, qy], str, t0, color = GOLD) {
+  const g = p._img, [x, y] = g._at(px, py), [tx, ty] = g._at(qx, qy);
+  const ring = mk('circle', { cx: x, cy: y, r: 16, fill: 'none', stroke: color, 'stroke-width': 3 }, g); put(ring, { o: 0 });
+  const dot = mk('circle', { cx: x, cy: y, r: 8, fill: color, filter: `url(#glow${p._id})` }, g); put(dot, { o: 0 });
+  show(dot, t0, .3); ripple(ring, x, y, t0, 3);
+  const l = path(g, `M${x} ${y}L${tx} ${ty}`, { stroke: color, 'stroke-width': 3 }, { d: 0 }); draw(l, t0 + .1, .45);
+  return pill(g, str, tx, ty, t0 + .45, color);
+}
+function ripple(e, x, y, t0, n = 3, gap = 1) {
+  for (let i = 0; i < n; i++) { const k = t0 + i * gap; tw(e, { o: .9, a_r: 10 }, k, .01); tw(e, { o: 0, a_r: 42 }, k + .02, .9, out); }
+}
+function heartGlow(p, px, py, r, t0, dur, bpm = 72) {
+  const g = p._img, [x, y] = g._at(px, py);
+  const c = G(g, { x, y, o: 0 }); mk('circle', { r, fill: `url(#rg${p._id})` }, c);
+  tw(c, { o: .55 }, t0, .4);
+  const T0 = 60 / bpm;
+  for (let t = t0; t < dur + .5; t += T0) { tw(c, { s: 1.14, o: .9 }, t, .12, out); tw(c, { s: 1, o: .5 }, t + .12, T0 - .14); }
+  return c;
+}
+function sweep(p, y, t0, dur, { x0 = 0, x1 = 1600, color = RED, every = 2.6 } = {}) {
+  for (let t = t0; t < dur; t += every) {
+    let d = `M${x0} ${y}`;
+    for (let x = x0; x < x1; x += 230) d += `h58l16 -12l16 12h26l9 10l13 -74l15 102l11 -38h36l24 -20l27 20h0`;
+    const l = path(p, d, { stroke: color, 'stroke-width': 4, filter: `url(#glow${p._id})` }, { d: 0 });
+    draw(l, t, 1.8); hide(l, t + 1.9, .6);
+  }
+}
+function flow(p, pts, t0, dur, color = CYAN, n = 6) { // particles moving along a polyline drawn on the image
+  const g = p._img, P2 = pts.map(([a, b]) => g._at(a, b));
+  for (let k = 0; k < n; k++) {
+    const c = mk('circle', { cx: P2[0][0], cy: P2[0][1], r: 6, fill: color, filter: `url(#glow${p._id})` }, g); put(c, { o: 0 });
+    for (let t = t0 + k * .45; t < dur; t += 2.4) {
+      tw(c, { o: 1, x: 0, y: 0 }, t, .01);
+      for (let j = 1; j < P2.length; j++) tw(c, { x: P2[j][0] - P2[0][0], y: P2[j][1] - P2[0][1] }, t + (j - 1) * 1.8 / (P2.length - 1), 1.8 / (P2.length - 1), lin);
+      tw(c, { o: 0 }, t + 1.7, .2);
+    }
+  }
+}
+function arrowOn(p, [ax, ay], [bx, by], t0, color = RED) {
+  const g = p._img, [x1, y1] = g._at(ax, ay), [x2, y2] = g._at(bx, by), a = Math.atan2(y2 - y1, x2 - x1), h = 18;
+  const d = `M${x1} ${y1}L${x2} ${y2}M${x2 - h * Math.cos(a - .5)} ${y2 - h * Math.sin(a - .5)}L${x2} ${y2}L${x2 - h * Math.cos(a + .5)} ${y2 - h * Math.sin(a + .5)}`;
+  const l = path(g, d, { stroke: color, 'stroke-width': 6, filter: `url(#glow${p._id})` }, { d: 0 }); draw(l, t0, .7); return l;
+}
+function vline(p, px, py0, py1, t0, color, dash = '12 10') {
+  const g = p._img, [x, y0] = g._at(px, py0), [, y1] = g._at(px, py1);
+  const l = path(g, `M${x} ${y0}V${y1}`, { stroke: color, 'stroke-width': 3, 'stroke-dasharray': dash }, { o: 0 }); show(l, t0, .6); return l;
+}
+
+const BEATS = [
+  ['intro', 'Welcome', (m, D) => {
+    const p = bgScene('img/img01.jpg', D, { fx: 1100, fy: 470, z0: 1.0, z1: 1.12 });
+    heartGlow(p, 930, 420, 230, .3, D);
+    const q = p._top;
+    txt(q, 'ECG · FROM ZERO TO CONFIDENT', 110, 330, .3, { size: 26, fill: RED, weight: 700 });
+    txt(q, 'Day 01', 110, 440, .5, { size: 96, weight: 800, font: HEAD });
+    txt(q, 'Meet Your Heart', 110, 530, .75, { size: 62, weight: 800, font: HEAD });
+    sweep(q, 640, 1, D, { x0: 110, x1: 700 });
+    txt(q, 'Understanding the heart before learning ECG', 110, 740, m('s1'), { size: 30, fill: SOFT, weight: 500 });
+  }],
+  ['hospital', 'Why the heart', (m, D) => {
+    const p = bgScene('img/img02.jpg', D, { z0: 1.12, z1: 1.12, dx: -90, fx: 800, fy: 450, shade: false });
+    flow(p, [[672, 300], [470, 330], [250, 430]], .6, D, CYAN);
+    flow(p, [[672, 300], [880, 300], [1150, 430]], 1, D, CYAN);
+    flow(p, [[672, 300], [560, 280], [420, 330]], 1.4, D, CYAN, 4);
+    const q = p._top;
+    const dim = mk('rect', { x: 0, y: 0, width: 1600, height: 900, fill: '#040a13' }, q); put(dim, { o: 0 }); tw(dim, { o: .55 }, m('s2'), .6);
+    glass(q, 70, 60, 980, 120, m('s0'));
+    txt(q, 'Every cell is a patient waiting for oxygen', 110, 138, m('s0', .2), { size: 44, weight: 800, font: HEAD });
+    [['Brain', 520], ['Kidneys', 800], ['Muscles', 1080]].forEach(([n, x], i) => pill(q, n, x, 380, m('s2') + i * .45, CYAN));
+    txt(q, 'all of them need oxygen to make energy', 800, 470, m('s2', 2), { size: 34, fill: SOFT, anchor: 'middle', slide: 0 });
+    const ask = txt(q, 'So who delivers it?', 800, 610, m('s3'), { size: 60, weight: 800, font: HEAD, anchor: 'middle', slide: 0 }); hide(ask, m('s4'), .3);
+    const ans = G(q, { x: 800, y: 600, o: 0, s: .6 }); T(ans, 'The heart.', { y: 20, size: 84, weight: 800, font: HEAD, fill: RED, anchor: 'middle' }); pop(ans, m('s4'));
+    for (let i = 0; i < 3; i++) { tw(ans, { s: 1.08 }, m('s4', .7 + i * .83), .12, out); tw(ans, { s: 1 }, m('s4', .82 + i * .83), .5); }
+  }],
+  ['pump', 'A muscular pump', (m, D) => {
+    const p = bgScene('img/img03.jpg', D, { fx: 1120, fy: 470, z0: 1.0, z1: 1.1 });
+    heartGlow(p, 940, 400, 260, m('s2'), D, 80);
+    const q = p._top;
+    glass(q, 70, 210, 560, 470, m('s0'));
+    txt(q, 'WHAT IS THE HEART?', 110, 280, m('s0'), { size: 24, fill: RED, weight: 700 });
+    txt(q, 'A hollow, muscular,', 110, 340, m('s0', .2), { size: 42, weight: 800, font: HEAD });
+    txt(q, 'four-chambered pump', 110, 392, m('s0', .4), { size: 42, weight: 800, font: HEAD });
+    tag(p, [812, 362], [680, 470], 'Right atrium', m('s0', 1.6), GOLD);
+    tag(p, [905, 505], [860, 690], 'Right ventricle', m('s0', 2.1), GOLD);
+    tag(p, [1055, 495], [1210, 580], 'Left ventricle', m('s0', 2.6), GOLD);
+    tag(p, [1040, 360], [1170, 290], 'Left auricle', m('s0', 3.1), GOLD);
+    dotb(q, 'In the middle mediastinum', 110, 480, m('s1'));
+    const g = p._img, [ex, ey] = g._at(945, 395);
+    const sac = mk('ellipse', { cx: ex, cy: ey, rx: 215 * K, ry: 285 * K, fill: 'none', stroke: PURP, 'stroke-width': 4, 'stroke-dasharray': '14 10', filter: `url(#glow${p._id})` }, g); put(sac, { o: 0 });
+    tw(sac, { o: 1 }, m('s1', 3), .8);
+    dotb(q, 'Wrapped in the pericardium', 110, 545, m('s1', 3.2), PURP);
+    dotb(q, 'A pump that keeps blood moving', 110, 610, m('s2'));
+    flow(p, [[915, 340], [912, 240], [990, 180]], m('s2', .4), D, RED, 5);
+  }],
+  ['position', 'Where it sits', (m, D) => {
+    const p = bgScene('img/img04.jpg', D, { ox: 250, fx: 1050, fy: 430, z0: 1.0, z1: 1.08 });
+    heartGlow(p, 700, 380, 200, .3, D);
+    const q = p._top;
+    glass(q, 70, 220, 560, 420, m('s0'));
+    const a = txt(q, 'COMMON MISTAKE', 110, 290, m('s0'), { size: 24, fill: RED, weight: 700 });
+    txt(q, 'Not entirely on', 110, 350, m('s1'), { size: 44, weight: 800, font: HEAD });
+    txt(q, 'the left side', 110, 402, m('s1', .2), { size: 44, weight: 800, font: HEAD });
+    vline(p, 672, 20, 760, m('s1', .5), W);
+    const [mx, my] = p._img._at(672, 40); pill(p._img, 'midline', mx, my + 10, m('s1', .8), W);
+    const g = p._img, [sx0, sy0] = g._at(648, 205), [sx1, sy1] = g._at(698, 560);
+    const st = mk('rect', { x: sx0, y: sy0, width: sx1 - sx0, height: sy1 - sy0, rx: 18, fill: GOLD, opacity: 0 }, g); put(st, { o: 0 }); tw(st, { o: .28 }, m('s2', 1.2), .6);
+    dotb(q, 'Lies centrally,', 110, 480, m('s2'));
+    dotb(q, 'just behind the sternum', 110, 535, m('s2', 1.3), GOLD);
+    dotb(q, '≈ ⅔ of its mass: left of midline', 110, 590, m('s2', 3), RED, 30);
+    const [l0, ly] = g._at(590, 580), [l1] = g._at(672, 580), [l2] = g._at(815, 580);
+    const b1 = path(g, `M${l0} ${ly}Q${(l0 + l1) / 2} ${ly + 30} ${l1} ${ly}`, { stroke: SOFT, 'stroke-width': 5 }, { d: 0 }); draw(b1, m('s2', 3), .5);
+    const b2 = path(g, `M${l1} ${ly}Q${(l1 + l2) / 2} ${ly + 40} ${l2} ${ly}`, { stroke: GOLD, 'stroke-width': 6, filter: `url(#glow${p._id})` }, { d: 0 }); draw(b2, m('s2', 3.3), .6);
+    pill(g, '⅓', (l0 + l1) / 2, ly + 62, m('s2', 3.2), SOFT); pill(g, "⅔ · patient's left", (l1 + l2) / 2 + 30, ly + 72, m('s2', 3.6), GOLD);
+  }],
+  ['q1', 'Quick check', () => {}, { lead: false, ask: done => quiz(SCREEN, [{
+    id: 'c-position', prompt: ['Where does most of the heart lie?'],
+    build: choice([['Entirely on the left side of the chest'], ['Centrally, with about two-thirds to the left of the midline'], ['Mostly on the right side']], 1,
+      'It sits behind the sternum, with about two-thirds of its mass to the left.',
+      ['That is the common mistake: the heart lies centrally, behind the sternum.', null, 'No. Most of the heart lies to the left of the midline, not the right.']),
+  }], done, 'Quick check') }],
+  ['relations', 'What surrounds it', (m, D) => {
+    const p = bgScene('img/img05.jpg', D, { ox: 250, fx: 1050, fy: 400, z0: 1.0, z1: 1.07 });
+    heartGlow(p, 690, 330, 190, .2, D);
+    const q = p._top;
+    glass(q, 70, 200, 540, 470, .1);
+    txt(q, 'RELATIONS', 110, 270, .2, { size: 24, fill: RED, weight: 700 });
+    txt(q, 'What surrounds', 110, 330, .3, { size: 44, weight: 800, font: HEAD });
+    txt(q, 'the heart', 110, 382, .45, { size: 44, weight: 800, font: HEAD });
+    dotb(q, 'Front: sternum', 110, 450, m('s0'), GOLD);
+    tag(p, [672, 250], [880, 120], 'sternum · in front', m('s0', .3), GOLD);
+    dotb(q, 'Behind: oesophagus, aorta', 110, 505, m('s1'), CYAN);
+    tag(p, [672, 400], [420, 640], 'oesophagus & aorta · behind the heart', m('s1', .5), CYAN);
+    dotb(q, 'Sides: the lungs', 110, 560, m('s2'), GREEN);
+    tag(p, [520, 330], [420, 210], 'right lung', m('s2', .2), GREEN);
+    tag(p, [830, 320], [1010, 240], 'left lung', m('s2', .6), GREEN);
+    dotb(q, 'Below: diaphragm', 110, 615, m('s3'), PURP);
+    const g = p._img, A = g._at(455, 505), B = g._at(560, 440), C = g._at(680, 480), Dd = g._at(800, 440), E = g._at(905, 505);
+    const dia = path(g, `M${A[0]} ${A[1]}Q${B[0]} ${B[1]} ${C[0]} ${C[1]}Q${Dd[0]} ${Dd[1]} ${E[0]} ${E[1]}`, { stroke: PURP, 'stroke-width': 7, filter: `url(#glow${p._id})` }, { d: 0 });
+    draw(dia, m('s3', .2), .9); const [dx, dy] = g._at(930, 540); pill(g, 'diaphragm', dx + 70, dy + 20, m('s3', .7), PURP);
+  }],
+  ['baseapex', 'Base and apex', (m, D) => {
+    const p = bgScene('img/img06.jpg', D, { fx: 1150, fy: 470, z0: 1.0, z1: 1.09 });
+    heartGlow(p, 950, 420, 240, .2, D);
+    const q = p._top;
+    glass(q, 70, 230, 560, 400, .1);
+    txt(q, 'BASE & APEX', 110, 300, .2, { size: 24, fill: RED, weight: 700 });
+    txt(q, 'Broad base,', 110, 360, .3, { size: 44, weight: 800, font: HEAD });
+    txt(q, 'pointed apex', 110, 412, .45, { size: 44, weight: 800, font: HEAD });
+    const g = p._img, a = g._at(860, 285), b = g._at(1060, 270);
+    const band = path(g, `M${a[0]} ${a[1]}Q${(a[0] + b[0]) / 2} ${a[1] - 50} ${b[0]} ${b[1]}`, { stroke: GOLD, 'stroke-width': 8, filter: `url(#glow${p._id})` }, { d: 0 });
+    draw(band, m('s0'), .8);
+    tag(p, [960, 255], [780, 150], 'BASE · left atrium', m('s0', .5), GOLD);
+    dotb(q, 'Base: mainly the left atrium', 110, 490, m('s0', 1.2), GOLD);
+    tag(p, [1010, 625], [790, 690], 'APEX · left ventricle', m('s1'), RED);
+    arrowOn(p, [960, 300], [1005, 600], m('s1', .6), RED);
+    dotb(q, 'Apex: down, forward, left', 110, 560, m('s1', .8), RED);
+  }],
+  ['q2', 'Quick check', () => {}, { lead: false, ask: done => quiz(SCREEN, [{
+    id: 'c-apex', prompt: ['Which chamber forms the apex of the heart?'],
+    build: choice([['Left atrium'], ['Left ventricle'], ['Right ventricle']], 1,
+      'The apex is the pointed tip of the left ventricle.',
+      ['The left atrium forms most of the base, at the back.', null, 'The right ventricle forms most of the front surface, but not the apex.']),
+  }], done, 'Quick check') }],
+  ['apexbeat', 'The apex beat', (m, D) => {
+    const p = bgScene('img/img04.jpg', D, { ox: 250, fx: 1240, fy: 640, z0: 1.0, z1: 1.16 });
+    heartGlow(p, 700, 380, 200, .2, D);
+    const q = p._top;
+    glass(q, 70, 200, 560, 500, m('s0'));
+    txt(q, 'CLINICAL CLUE', 110, 270, m('s0'), { size: 24, fill: RED, weight: 700 });
+    txt(q, 'The apex beat', 110, 330, m('s0', .2), { size: 46, weight: 800, font: HEAD });
+    vline(p, 860, 170, 740, m('s1'), GOLD, '8 10');
+    const [cx, cy] = p._img._at(860, 175); pill(p._img, 'mid-clavicular line', cx, cy - 30, m('s1', .3), GOLD);
+    tag(p, [845, 535], [930, 400], 'left 5th intercostal space', m('s1', 1), GOLD);
+    const g = p._img, [ax, ay] = g._at(845, 535);
+    for (let i = 0; i < 4; i++) { const r = mk('circle', { cx: ax, cy: ay, r: 10, fill: 'none', stroke: GOLD, 'stroke-width': 4 }, g); put(r, { o: 0 }); ripple(r, ax, ay, m('s1', 1.6 + i * .25), 5, 1.1); }
+    { const [hx, hy] = g._at(795, 528); const c = path(g, `M${hx} ${hy}L${ax} ${ay}`, { stroke: GOLD, 'stroke-width': 3, 'stroke-dasharray': '5 7' }, { o: 0 }); show(c, m('s1', 1.3), .5);
+      const [lx, ly] = g._at(760, 600); pill(g, 'heart apex', lx, ly, m('s1', 1.4), SOFT); }
+    dotb(q, 'Felt at the left 5th', 110, 410, m('s1'), GOLD);
+    txt(q, 'intercostal space, near the', 134, 455, m('s1', .6), { size: 30 });
+    txt(q, 'mid-clavicular line', 134, 497, m('s1', 1.1), { size: 30 });
+    dotb(q, 'LV enlargement shifts it', 110, 575, m('s2'), RED);
+    txt(q, 'downward and outward', 134, 620, m('s2', .5), { size: 30 });
+    arrowOn(p, [860, 550], [950, 640], m('s2', 1), RED);
+    const [gx, gy] = g._at(960, 650); const ghost = mk('circle', { cx: gx, cy: gy, r: 18, fill: 'none', stroke: RED, 'stroke-width': 5, 'stroke-dasharray': '6 6' }, g); put(ghost, { o: 0 }); show(ghost, m('s2', 1.6));
+    txt(q, 'a clue, not a diagnosis', 134, 670, m('s2', 2.6), { size: 26, fill: SOFT, font: SCRIPT, weight: 700 });
+  }],
+  ['finish', 'Remember', (m, D) => {
+    const p = bgScene('img/img08.jpg', D, { fx: 1130, fy: 480, z0: 1.0, z1: 1.1 });
+    heartGlow(p, 950, 420, 250, .2, D);
+    const q = p._top;
+    txt(q, 'REMEMBER', 110, 330, m('s0'), { size: 26, fill: RED, weight: 700 });
+    txt(q, 'Every ECG begins', 110, 420, m('s1'), { size: 64, weight: 800, font: HEAD });
+    txt(q, 'with this pump.', 110, 495, m('s1', .3), { size: 64, weight: 800, font: HEAD });
+    sweep(q, 600, m('s1', .6), D, { x0: 110, x1: 760, every: 2.2 });
+    glass(q, 70, 650, 560, 110, m('s2'));
+    txt(q, 'Next · Day 02 · The four chambers', 110, 718, m('s2', .2), { size: 32, weight: 700 });
+  }],
+  ['practice', 'Lesson practice', () => {}, { lead: false, ask: done => quiz(SCREEN, [{
+    id: 'p-apexbeat', prompt: ['Where is the apex beat normally felt?'],
+    build: choice([['Right 2nd intercostal space'], ['Left 5th intercostal space, near the mid-clavicular line'], ['Directly over the sternum']], 1,
+      'Left 5th intercostal space, just inside the mid-clavicular line.',
+      ['That is near the aortic area, not the apex.', null, 'The sternum covers the heart, but the apex beat is felt further to the left.']),
+  }, {
+    id: 'p-shift', prompt: ['When the left ventricle enlarges, the apex beat usually moves…'],
+    build: choice([['Upward and inward'], ['Downward and outward'], ['It does not move']], 1,
+      'It shifts downward and outward. Remember: a clue, not a diagnosis.',
+      ['Enlargement pushes the apex the other way: down and out.', null, 'An enlarged left ventricle displaces the apex beat.']),
+  }], done, 'Lesson practice') }],
+  ['end', 'Day complete', () => {}, { lead: false, ask: finishCard }],
+].map(([id, title, run, extra]) => ({ id, title, run, ...extra }));
+boot();
+</script>
+</body>
+</html>
